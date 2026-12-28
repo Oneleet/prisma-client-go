@@ -256,7 +256,14 @@ func (e *QueryEngine) spawn(file string) error {
 		return fmt.Errorf("creating schema temp file: %w", err)
 	}
 
-	if err := os.WriteFile(schemaTempFile.Name(), []byte(e.Schema), 0o644); err != nil {
+	// the engine only reads the schema while starting up, so the file can go once spawn returns
+	defer os.Remove(schemaTempFile.Name())
+
+	_, err = schemaTempFile.WriteString(e.Schema)
+	if closeErr := schemaTempFile.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
 		return fmt.Errorf("writing schema to temp file: %w", err)
 	}
 
